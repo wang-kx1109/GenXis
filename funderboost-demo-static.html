@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>funderboost Demo</title>
+  <style>
+    :root {
+      --bg: #eaf7ff;
+      --panel: rgba(255, 255, 255, 0.68);
+      --panel-strong: rgba(255, 255, 255, 0.9);
+      --line: rgba(96, 152, 203, 0.22);
+      --text: #15304a;
+      --muted: #6b8298;
+      --blue: #4aa8ff;
+      --deep: #185a9d;
+      --cyan: #67d9ee;
+      --yellow: #ffd568;
+      --orange: #ffad5c;
+      --green: #55d4b2;
+      --shadow: 0 18px 50px rgba(67, 137, 195, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 16% 10%, rgba(255,255,255,0.96) 0 8%, transparent 18%),
+        radial-gradient(circle at 88% 18%, rgba(137,215,255,0.46) 0 13%, transparent 26%),
+        linear-gradient(160deg, #f7fcff 0%, #d8f2ff 47%, #ecf9ff 100%);
+    }
+
+    .cloud {
+      position: fixed;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.58);
+      filter: blur(1px);
+      box-shadow: 36px 8px 0 rgba(255,255,255,0.42), 76px -6px 0 rgba(255,255,255,0.32);
+      pointer-events: none;
+    }
+
+    .cloud.one { width: 110px; height: 46px; left: 18px; top: 88px; }
+    .cloud.two { width: 150px; height: 54px; right: -34px; top: 168px; opacity: 0.62; }
+    .cloud.three { width: 140px; height: 50px; left: 28%; bottom: 92px; opacity: 0.36; }
+
+    .phone {
+      width: min(430px, 100vw);
+      height: 100vh;
+      margin: 0 auto;
+      position: relative;
+      background: rgba(238, 249, 255, 0.58);
+      overflow: hidden;
+    }
+
+    .screen {
+      height: calc(100vh - 74px);
+      overflow: auto;
+      padding: 18px 16px 18px;
+      scrollbar-width: none;
+    }
+
+    .screen::-webkit-scrollbar { display: none; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: white;
+      background: linear-gradient(145deg, #4aa8ff, #67d9ee);
+      box-shadow: 0 10px 24px rgba(74, 168, 255, 0.28);
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.54);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .card {
+      border: 1px solid rgba(255,255,255,0.72);
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hero {
+      background:
+        radial-gradient(circle at 88% 12%, rgba(103,217,238,0.36), transparent 34%),
+        rgba(255,255,255,0.62);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 24px; line-height: 1.18; letter-spacing: 0; }
+    h2 { font-size: 18px; line-height: 1.3; }
+    h3 { font-size: 15px; line-height: 1.3; }
+    p { font-size: 13px; line-height: 1.55; color: var(--muted); }
+
+    .row { display: flex; align-items: center; gap: 10px; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .stack { display: grid; gap: 10px; }
+
+    .progress {
+      height: 10px;
+      background: rgba(91, 155, 213, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 8px;
+    }
+
+    .progress span {
+      display: block;
+      width: 72%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      border-radius: inherit;
+    }
+
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .tag {
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(74, 168, 255, 0.12);
+      border: 1px solid rgba(74, 168, 255, 0.22);
+      color: #28699e;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .question { margin-top: 13px; }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    button {
+      border: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .option, .agent, .quest, .resource-mini {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.54);
+      border-radius: 16px;
+      padding: 11px;
+    }
+
+    .option.active, .agent.active {
+      border-color: rgba(74,168,255,0.72);
+      background: rgba(74,168,255,0.14);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
+    }
+
+    .agents { display: grid; gap: 10px; }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      background: linear-gradient(145deg, var(--blue), var(--cyan));
+    }
+
+    .agent:nth-child(2) .avatar { background: linear-gradient(145deg, #77a7ff, #58d2ff); }
+    .agent:nth-child(3) .avatar { background: linear-gradient(145deg, #ffb45e, #ffd568); }
+
+    .cta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      border-radius: 18px;
+      color: #fff;
+      font-weight: 800;
+      background: linear-gradient(135deg, #208dff, #67d9ee);
+      box-shadow: 0 16px 28px rgba(32, 141, 255, 0.24);
+    }
+
+    .ghost {
+      border: 1px solid rgba(74,168,255,0.26);
+      background: rgba(255,255,255,0.54);
+      color: #28699e;
+      border-radius: 16px;
+      padding: 11px 12px;
+      font-weight: 750;
+    }
+
+    .map-shell {
+      min-height: calc(100vh - 154px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .map-card {
+      position: relative;
+      min-height: 470px;
+      border-radius: 30px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(80,180,255,0.24), transparent 32%),
+        radial-gradient(circle at 20% 20%, rgba(255,213,104,0.1), transparent 22%),
+        linear-gradient(180deg, #071a35, #0c2449 48%, #0a1932);
+      box-shadow: 0 22px 60px rgba(7, 26, 53, 0.28);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      min-height: 470px;
+      display: block;
+      touch-action: none;
+    }
+
+    .map-hint {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: rgba(255,255,255,0.78);
+      pointer-events: none;
+    }
+
+    .map-focus {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      color: #fff;
+      background: rgba(10, 25, 50, 0.7);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 22px;
+      padding: 14px;
+      backdrop-filter: blur(16px);
+    }
+
+    .map-focus p { color: rgba(255,255,255,0.72); }
+
+    .detail-head {
+      min-height: 170px;
+      color: white;
+      background:
+        radial-gradient(circle at 78% 12%, rgba(255,255,255,0.28), transparent 26%),
+        linear-gradient(135deg, #1b72c9, #65d7ee);
+    }
+
+    .detail-head p, .detail-head .pill { color: rgba(255,255,255,0.82); }
+    .detail-icon { font-size: 42px; margin-bottom: 12px; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+
+    .quest {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .quest.done { opacity: 0.68; }
+
+    .status {
+      width: fit-content;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #266b9b;
+      background: rgba(74,168,255,0.14);
+    }
+
+    .status.done { color: #168461; background: rgba(85,212,178,0.16); }
+    .status.locked { color: #9a6a18; background: rgba(255,213,104,0.2); }
+
+    .tabs {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      height: 58px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 7px;
+      border: 1px solid rgba(255,255,255,0.72);
+      border-radius: 24px;
+      background: rgba(255,255,255,0.74);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 42px rgba(67, 137, 195, 0.2);
+    }
+
+    .tab {
+      border-radius: 17px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      background: transparent;
+    }
+
+    .tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, #208dff, #67d9ee);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 360px) {
+      .screen { padding-left: 12px; padding-right: 12px; }
+      h1 { font-size: 22px; }
+      .options { grid-template-columns: 1fr; }
+      .map-card, canvas { min-height: 430px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cloud one"></div>
+  <div class="cloud two"></div>
+  <div class="cloud three"></div>
+
+  <main class="phone">
+    <section id="assistant" class="screen">
+      <div class="topbar">
+        <div class="brand"><div class="logo">fb</div><div>funderboost</div></div>
+        <div class="pill">Weekly Founder Progress 3/5</div>
+      </div>
+
+      <div class="card hero">
+        <h1>先把创业者画像收拢成可行动标签</h1>
+        <div class="progress"><span></span></div>
+        <p>用轻问卷判断阶段、能力、时间和当前卡点，再进入 AI 助手和创业星图。</p>
+        <div id="tags" class="tags"></div>
+      </div>
+
+      <div class="card">
+        <div class="between">
+          <h2>创业者问卷</h2>
+          <span class="pill">Apple Health 风格测试</span>
+        </div>
+        <div id="questions"></div>
+      </div>
+
+      <div class="card">
+        <div class="between" style="margin-bottom: 12px;">
+          <h2>AI 助手</h2>
+          <span class="pill">3 个 demo agent</span>
+        </div>
+        <div id="agents" class="agents"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="agentOpening">你现在不是缺点子，是缺一个能被验证的最小闭环。</h2>
+        <p id="agentAdvice" style="margin-top: 8px;"></p>
+        <div class="resource-mini" style="margin-top: 12px;">
+          <div class="between">
+            <strong>推荐下一步</strong>
+            <span class="status">主线任务</span>
+          </div>
+          <p id="activeQuest" style="margin-top: 6px;"></p>
+        </div>
+        <button class="cta" style="margin-top: 12px;" data-goto="starmap">进入创业星图 →</button>
+      </div>
+    </section>
+
+    <section id="starmap" class="screen hidden">
+      <div class="topbar">
+        <div class="brand"><div class="logo">✦</div><div>创业星图</div></div>
+        <div class="pill">拖动旋转 · 点击查看</div>
+      </div>
+      <div class="map-shell">
+        <div class="map-card">
+          <canvas id="starCanvas"></canvas>
+          <div class="map-hint">
+            <span>蓝色是 todo</span>
+            <span>黄色是外部资源</span>
+          </div>
+          <div class="map-focus">
+            <div class="between">
+              <h2 id="focusTitle">用户访谈</h2>
+              <span id="focusKind" class="pill">下一步行动</span>
+            </div>
+            <p id="focusDesc" style="margin-top: 8px;"></p>
+            <button class="cta" style="margin-top: 12px;" id="openFocused">查看详情</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="detail" class="screen hidden">
+      <div class="card detail-head">
+        <div class="detail-icon" id="detailIcon">🎙</div>
+        <h1 id="detailTitle"></h1>
+        <p id="detailDesc" style="margin-top: 8px;"></p>
+        <div id="detailTags" class="tags"></div>
+      </div>
+      <div class="card">
+        <h2>为什么推荐</h2>
+        <p id="detailReason" style="margin-top: 8px;"></p>
+      </div>
+      <div class="card">
+        <h2 id="profileTitle">资源 Profile</h2>
+        <p id="profileIntro" style="margin-top: 8px;"></p>
+        <div class="action-grid">
+          <button class="cta" id="detailPrimary">加入任务</button>
+          <button class="ghost" id="saveBtn">收藏</button>
+          <button class="ghost" id="hideBtn">隐藏</button>
+          <button class="ghost" data-goto="starmap">回星图</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="journey" class="screen hidden">
+      <div class="topbar">
+        <div class="brand"><div class="logo">✓</div><div>创业旅程</div></div>
+        <div class="pill">EXP 600</div>
+      </div>
+      <div class="card hero">
+        <h1>本周完成 3 个推进动作</h1>
+        <div class="progress"><span style="width: 72%;"></span></div>
+        <p>North-star metric: Weekly Founder Progress。demo 用完成任务数表示。</p>
+        <div class="tags"><span class="tag">需求洞察</span><span class="tag">MVP Builder</span><span class="tag">Network Master</span></div>
+      </div>
+      <div id="quests" class="card"></div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-goto="assistant">画像</button>
+      <button class="tab" data-goto="starmap">星图</button>
+      <button class="tab" data-goto="detail">详情</button>
+      <button class="tab" data-goto="journey">旅程</button>
+    </nav>
+  </main>
+
+  <script>
+    const questions = [
+      { id: "stage", title: "你现在在创业的哪一步？", options: ["找方向", "验证需求", "做 MVP", "找增长"] },
+      { id: "skill", title: "你最能贡献什么能力？", options: ["产品", "研发", "运营", "销售"] },
+      { id: "time", title: "你每周能稳定投入多少时间？", options: ["3 小时以内", "3-8 小时", "8-20 小时", "20 小时以上"] },
+      { id: "need", title: "你现在最卡在哪里？", options: ["找用户", "找合伙人", "找技术", "找资金"] }
+    ];
+
+    const answers = { stage: "验证需求", skill: "产品", time: "3-8 小时", need: "找用户" };
+
+    const agents = [
+      { id: "p9", name: "P9管理者-有招", title: "阶段策略与资源排序", mark: "P9", opening: "你现在不是缺点子，是缺一个能被验证的最小闭环。", advice: "今天先不要扩功能，也不要急着找投资人。最该做的是把目标用户访谈补到 10 个，并沉淀可验证假设。", quest: "完成 10 位目标用户访谈" },
+      { id: "aqiang", name: "员工A-阿强", title: "今日行动陪跑", mark: "A", opening: "老板别想太远，今天先把能发出去的东西发出去。", advice: "今天只做三件事：写一段 80 字访谈邀约、发给 5 个目标用户、把回复记录到表里。", quest: "发出 5 条访谈邀约" },
+      { id: "pmo", name: "PMO-无情的督工", title: "Deadline 与进度压力", mark: "PM", opening: "你已经连续两天在优化想法，这在项目管理里叫风险。", advice: "本周目标是 5 个推进动作，目前完成 3 个。今晚前请补一个候补名单 Landing Page。", quest: "发布候补名单 Landing Page" }
+    ];
+
+    const resources = [
+      { id: "interview", kind: "todo", icon: "🎙", title: "采访 10 位目标用户", short: "用户访谈", desc: "围绕真实行为做 15 分钟访谈，不介绍产品，只记录问题和场景。", reason: "项目还缺真实用户证据，访谈比继续打磨功能更能降低方向风险。", tags: ["下一步行动", "需求验证"], action: "加入今日任务" },
+      { id: "landing", kind: "todo", icon: "🧪", title: "发布候补名单 Landing Page", short: "落地页", desc: "用一句话价值主张、三条痛点和一个登记按钮验证早期兴趣。", reason: "它能把大家说感兴趣变成可追踪的登记行为。", tags: ["MVP", "可量化"], action: "加入主线任务" },
+      { id: "cofounder", kind: "todo", icon: "🤝", title: "寻找一位周末技术搭子", short: "技术搭子", desc: "先用 7 天试协作验证节奏、质量和沟通方式。", reason: "你有明确工具方向，但需要一个可控的小技术验证。", tags: ["人脉", "试协作"], action: "发起试协作" },
+      { id: "yc", kind: "todo", icon: "🎓", title: "YC Startup School 方法论", short: "YC 课程", desc: "校准早期创业节奏：访谈、MVP、增长、融资各阶段该做什么。", reason: "你需要一套外部标准判断自己是不是在做无效忙碌。", tags: ["方法论", "免费资源"], action: "加入资源库" },
+      { id: "bar", kind: "external", icon: "🍸", title: "热门地段酒吧转让中！", short: "酒吧转让", desc: "线下经营资源位，适合观察场地、人流和现金流。", profile: "我在市中心经营一家小酒吧，位置和装修都已经跑通。现在因为个人精力原因准备转让，希望接手的人懂运营。", related: [] , tags: ["场地资源", "线下商业"], action: "查看 Profile" },
+      { id: "skater", kind: "external", icon: "🛹", title: "10年专业滑手准备做教练", short: "滑手教练", desc: "个人技能商业化资源位，适合观察个人 IP、教学和社群。", profile: "我滑板 10 年，带过新人，也参加过专业比赛。现在想把经验做成周末私教和小班课。", related: [], tags: ["个人 IP", "技能变现"], action: "查看 Profile" },
+      { id: "chivas", kind: "external", icon: "🥃", title: "出手一批正版查特黄", short: "查特黄", desc: "库存资源位，适合观察闲置库存、渠道和小额撮合。", profile: "手里有一批正版查特黄，来源清楚，适合懂酒水渠道的人来看，也可以聊长期供货合作。", related: [], tags: ["库存", "酒水渠道"], action: "查看 Profile" },
+      { id: "t8", kind: "external", icon: "💻", title: "阿里T8程序员在线接单", short: "T8接单", desc: "技术服务资源位，可帮助非技术创业者判断 MVP 范围。", profile: "我在大厂做过多年后端和 AI 工程，擅长把模糊需求拆成可交付的 MVP。", related: ["landing", "cofounder"], tags: ["技术评估", "MVP"], action: "发起技术咨询" },
+      { id: "ai-team", kind: "external", icon: "🤖", title: "热门AI native项目招队友", short: "AI队友", desc: "早期 AI 项目招募资源位，适合找试协作和理解分工。", profile: "我们在做一个 AI native 工具项目，已有早期反馈。需要前端、增长和产品共创伙伴。", related: ["cofounder"], tags: ["AI native", "招队友"], action: "发起试协作" },
+      { id: "student", kind: "external", icon: "🎓", title: "五道口大学生热情求职", short: "大学生求职", desc: "年轻人才资源位，可作为访谈对象、实习协作者或校园渠道。", profile: "我是五道口附近高校学生，正在找产品、运营、AI 工具相关机会，也可以帮忙触达校园用户。", related: ["interview"], tags: ["校园用户", "访谈对象"], action: "邀请访谈" },
+      { id: "yc-event", kind: "external", icon: "📅", title: "YC startup school 8月活动", short: "YC 8月", desc: "创业方法论和同行交流活动资源位。", profile: "8 月活动围绕早期创业者如何做用户访谈、MVP 和增长验证展开。", related: ["yc"], tags: ["活动", "方法论"], action: "收藏活动" }
+    ];
+
+    const quests = [
+      { title: "完成 10 位目标用户访谈", type: "主线任务", status: "active", exp: 100 },
+      { title: "发出 5 条访谈邀约", type: "支线任务", status: "active", exp: 60 },
+      { title: "发布候补名单 Landing Page", type: "主线任务", status: "locked", exp: 200 },
+      { title: "完成一次 7 天技术试协作", type: "隐藏任务", status: "locked", exp: 120 },
+      { title: "看完 YC Startup School 早期课程", type: "支线任务", status: "done", exp: 40 }
+    ];
+
+    let selectedAgent = agents[0];
+    let selectedResource = resources[0];
+
+    function renderQuestions() {
+      const root = document.getElementById("questions");
+      root.innerHTML = questions.map(q => `
+        <div class="question">
+          <h3>${q.title}</h3>
+          <div class="options">
+            ${q.options.map(o => `<button class="option ${answers[q.id] === o ? "active" : ""}" data-question="${q.id}" data-answer="${o}">${o}</button>`).join("")}
+          </div>
+        </div>`).join("");
+      document.getElementById("tags").innerHTML = [
+        answers.stage === "验证需求" ? "需求验证期" : answers.stage + "阶段",
+        answers.skill + "型发起人",
+        answers.time.includes("3-8") ? "轻量推进" : answers.time,
+        answers.need + "优先"
+      ].map(t => `<span class="tag">${t}</span>`).join("");
+    }
+
+    function renderAgents() {
+      document.getElementById("agents").innerHTML = agents.map(a => `
+        <button class="agent ${a.id === selectedAgent.id ? "active" : ""}" data-agent="${a.id}">
+          <div class="row">
+            <div class="avatar">${a.mark}</div>
+            <div><h3>${a.name}</h3><p>${a.title}</p></div>
+          </div>
+        </button>`).join("");
+      document.getElementById("agentOpening").textContent = selectedAgent.opening;
+      document.getElementById("agentAdvice").textContent = selectedAgent.advice;
+      document.getElementById("activeQuest").textContent = selectedAgent.quest;
+    }
+
+    function renderDetail() {
+      document.getElementById("detailIcon").textContent = selectedResource.icon;
+      document.getElementById("detailTitle").textContent = selectedResource.title;
+      document.getElementById("detailDesc").textContent = selectedResource.desc;
+      document.getElementById("detailReason").textContent = selectedResource.reason || "这个资源可以作为当前阶段的补充探索。";
+      document.getElementById("detailTags").innerHTML = selectedResource.tags.map(t => `<span class="tag">${t}</span>`).join("");
+      document.getElementById("profileTitle").textContent = selectedResource.kind === "external" ? "资源 Profile" : "行动说明";
+      document.getElementById("profileIntro").textContent = selectedResource.profile || "这是创业者当前最应该推进的动作，用来把想法变成可验证的行为证据。";
+      document.getElementById("detailPrimary").textContent = selectedResource.action;
+    }
+
+    function renderQuests() {
+      document.getElementById("quests").innerHTML = `<h2>任务列表</h2>` + quests.map(q => `
+        <div class="quest ${q.status}">
+          <div class="between"><h3>${q.title}</h3><span class="status ${q.status}">${q.status === "done" ? "已完成" : q.status === "active" ? "进行中" : "待解锁"}</span></div>
+          <p>${q.type} · +${q.exp} EXP · 完成后更新 Weekly Founder Progress</p>
+        </div>`).join("");
+    }
+
+    function goto(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.goto === id));
+      if (id === "starmap") setTimeout(resizeCanvas, 30);
+      if (id === "detail") renderDetail();
+    }
+
+    document.addEventListener("click", e => {
+      const qBtn = e.target.closest("[data-question]");
+      if (qBtn) { answers[qBtn.dataset.question] = qBtn.dataset.answer; renderQuestions(); return; }
+      const aBtn = e.target.closest("[data-agent]");
+      if (aBtn) { selectedAgent = agents.find(a => a.id === aBtn.dataset.agent); renderAgents(); return; }
+      const go = e.target.closest("[data-goto]");
+      if (go) { goto(go.dataset.goto); return; }
+    });
+
+    document.getElementById("openFocused").addEventListener("click", () => goto("detail"));
+    document.getElementById("saveBtn").addEventListener("click", e => { e.target.textContent = "已收藏"; });
+    document.getElementById("hideBtn").addEventListener("click", e => { e.target.textContent = "已隐藏"; });
+    document.getElementById("detailPrimary").addEventListener("click", () => goto("journey"));
+
+    const canvas = document.getElementById("starCanvas");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, rotX = -0.18, rotY = 0.4, velX = 0.001, velY = 0.0022;
+    let dragging = false, lastX = 0, lastY = 0, moved = 0;
+    let nodes = [];
+
+    function makeNodes() {
+      const count = 58;
+      const radius = Math.min(w, h) * 0.34;
+      const phi = Math.PI * (3 - Math.sqrt(5));
+      nodes = Array.from({ length: count }, (_, i) => {
+        const y = 1 - i / (count - 1) * 2;
+        const ring = Math.sqrt(1 - y * y);
+        const theta = phi * i;
+        return { x: Math.cos(theta) * ring * radius, y: y * radius, z: Math.sin(theta) * ring * radius, resource: resources[i % resources.length] };
+      });
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const ratio = window.devicePixelRatio || 1;
+      w = rect.width; h = rect.height;
+      canvas.width = Math.floor(w * ratio);
+      canvas.height = Math.floor(h * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      makeNodes();
+    }
+
+    function project(n) {
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      const x1 = n.x * cy - n.z * sy;
+      const z1 = n.z * cy + n.x * sy;
+      const y2 = n.y * cx - z1 * sx;
+      const z2 = z1 * cx + n.y * sx;
+      const radius = Math.min(w, h) * 0.34;
+      const focal = radius * 1.65;
+      const scale = focal / (focal - z2);
+      return { ...n, px: w / 2 + x1 * scale, py: h / 2 + y2 * scale, z2, depth: (z2 + radius) / (radius * 2), scale };
+    }
+
+    function draw() {
+      if (!w || !h) {
+        requestAnimationFrame(draw);
+        return;
+      }
+      ctx.clearRect(0, 0, w, h);
+      if (!dragging) {
+        rotX += velX; rotY += velY;
+        velX *= 0.96; velY *= 0.96;
+        if (Math.abs(velY) < 0.0008) velY += 0.00016;
+      }
+      const projected = nodes.map(project).sort((a, b) => a.z2 - b.z2);
+      const byId = {};
+      projected.slice().reverse().forEach(n => { if (!byId[n.resource.id]) byId[n.resource.id] = n; });
+
+      ctx.strokeStyle = "rgba(107,183,255,0.18)";
+      ctx.lineWidth = 1;
+      projected.filter(n => n.depth > 0.48).slice(-14).forEach((n, i, list) => {
+        if (!list[i + 1]) return;
+        ctx.beginPath(); ctx.moveTo(n.px, n.py); ctx.lineTo(list[i + 1].px, list[i + 1].py); ctx.stroke();
+      });
+
+      projected.forEach(n => {
+        if (n.resource.kind !== "external" || !n.resource.related) return;
+        n.resource.related.forEach(id => {
+          const t = byId[id]; if (!t) return;
+          ctx.strokeStyle = "rgba(255,213,104,0.34)";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(n.px, n.py); ctx.lineTo(t.px, t.py); ctx.stroke();
+        });
+      });
+
+      projected.forEach(n => {
+        const external = n.resource.kind === "external";
+        const r = Math.max(3, 4.4 * n.scale);
+        ctx.globalAlpha = Math.max(0.18, n.depth * n.depth);
+        ctx.fillStyle = external ? "#ffb45e" : "#68c8ff";
+        ctx.beginPath(); ctx.arc(n.px, n.py, r, 0, Math.PI * 2); ctx.fill();
+        if (n.depth > 0.68) {
+          ctx.globalAlpha = Math.min(0.95, n.depth);
+          ctx.fillStyle = "white";
+          ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(n.resource.short, n.px, n.py - r - 7);
+        }
+      });
+      ctx.globalAlpha = 1;
+      const focus = projected[projected.length - 1];
+      if (focus && selectedResource.id !== focus.resource.id) {
+        selectedResource = focus.resource;
+        document.getElementById("focusTitle").textContent = focus.resource.title;
+        document.getElementById("focusKind").textContent = focus.resource.kind === "external" ? "外部资源" : "下一步行动";
+        document.getElementById("focusDesc").textContent = focus.resource.desc;
+      }
+      requestAnimationFrame(draw);
+    }
+
+    function pointerPos(e) {
+      const p = e.touches ? e.touches[0] : e;
+      const rect = canvas.getBoundingClientRect();
+      return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+    }
+
+    canvas.addEventListener("pointerdown", e => { dragging = true; const p = pointerPos(e); lastX = p.x; lastY = p.y; moved = 0; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      const p = pointerPos(e), dx = p.x - lastX, dy = p.y - lastY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      lastX = p.x; lastY = p.y;
+      velY = dx * 0.0048; velX = dy * 0.0048;
+      rotY += velY; rotX += velX;
+    });
+    canvas.addEventListener("pointerup", () => { dragging = false; if (moved < 10) goto("detail"); });
+
+    renderQuestions();
+    renderAgents();
+    renderQuests();
+    renderDetail();
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    draw();
+  </script>
+</body>
+</html>
