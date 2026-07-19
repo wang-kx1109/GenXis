@@ -127,7 +127,7 @@ private fun CanvasPlaceholderNpc(isTalking: Boolean, modifier: Modifier = Modifi
         label = "mouth"
     )
 
-    Canvas(modifier.size(200.dp)) {
+    Canvas(modifier) {
         val w = size.width
         val h = size.height
         val float = sin(breath) * 6f
