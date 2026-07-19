@@ -1,20 +1,29 @@
 package com.genxis.app.ui.npc
 
+import android.graphics.BitmapFactory
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -26,9 +35,11 @@ import com.genxis.app.ui.theme.GenXisDeep
 import kotlin.math.sin
 
 /**
- * NPC 角色。优先用 assets 里的 Lottie(npc_idle.json / npc_talking.json);
- * 素材缺失时回落到程序绘制的 Canvas 占位小人(眨眼/说话嘴动/呼吸)。
- * 真实素材到位后丢进 assets 即可,无需改本文件。
+ * NPC 角色。加载优先级:
+ *  1) Lottie:assets/npc_idle.json 存在 → 用 Lottie(idle/talking 两文件),自动切换
+ *  2) PNG:  assets/npc.png 存在 → 用角色立绘 + 程序驱动 bob/抖动(talking 时更快更晃)
+ *  3) Canvas 占位小人(无任何素材时)
+ * Rive (.riv) 后续再接。
  */
 @Composable
 fun NpcCharacter(
@@ -38,16 +49,64 @@ fun NpcCharacter(
     val idleComp by rememberLottieComposition(LottieCompositionSpec.Asset("npc_idle.json"))
     val talkComp by rememberLottieComposition(LottieCompositionSpec.Asset("npc_talking.json"))
 
-    val comp = if (isTalking) talkComp ?: idleComp else idleComp
-    if (comp != null) {
-        val progress by animateLottieCompositionAsState(
-            comp,
-            iterations = Int.MAX_VALUE,
-            isPlaying = true
+    val context = LocalContext.current
+    val pngBitmap = remember {
+        runCatching {
+            context.assets.open("npc.png").use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+
+    when {
+        // Lottie
+        (if (isTalking) talkComp ?: idleComp else idleComp) != null -> {
+            val comp = if (isTalking) talkComp ?: idleComp else idleComp
+            val progress by animateLottieCompositionAsState(
+                comp, iterations = Int.MAX_VALUE, isPlaying = true
+            )
+            LottieAnimation(composition = comp, progress = { progress }, modifier = modifier)
+        }
+        // PNG 立绘 + 程序动效
+        pngBitmap != null -> PngNpc(bitmap = pngBitmap.asImageBitmap(), isTalking = isTalking, modifier = modifier)
+        // Canvas 占位
+        else -> CanvasPlaceholderNpc(isTalking = isTalking, modifier = modifier)
+    }
+}
+
+@Composable
+private fun PngNpc(
+    bitmap: androidx.compose.ui.graphics.ImageBitmap,
+    isTalking: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val inf = rememberInfiniteTransition(label = "npc")
+    val breath by inf.animateFloat(
+        initialValue = 0f, targetValue = (2 * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(if (isTalking) 600 else 3000), RepeatMode.Restart),
+        label = "breath"
+    )
+    val jitter by inf.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(if (isTalking) 150 else 900), RepeatMode.Restart),
+        label = "jitter"
+    )
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = "NPC 小创",
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val ampY = if (isTalking) 9f else 4f
+                    val ampX = if (isTalking) 4f else 0f
+                    translationY = sin(breath) * ampY
+                    translationX = if (isTalking) (jitter - 0.5f) * 2f * ampX else 0f
+                    val s = if (isTalking) 1f + 0.02f * sin(breath * 2f) else 1f
+                    scaleX = s
+                    scaleY = s
+                }
         )
-        LottieAnimation(composition = comp, progress = { progress }, modifier = modifier)
-    } else {
-        CanvasPlaceholderNpc(isTalking = isTalking, modifier = modifier)
     }
 }
 
@@ -76,14 +135,11 @@ private fun CanvasPlaceholderNpc(isTalking: Boolean, modifier: Modifier = Modifi
         val headR = w * 0.30f
         val headCy = h * 0.38f + float
 
-        // 光晕
         drawCircle(
             color = GenXisCyan.copy(alpha = 0.25f),
             radius = headR * 1.7f,
             center = Offset(cx, headCy)
         )
-
-        // 身体(圆角梯形感,用圆角矩形)
         val bodyTop = headCy + headR * 0.7f
         drawRoundRect(
             color = GenXisDeep,
@@ -91,15 +147,11 @@ private fun CanvasPlaceholderNpc(isTalking: Boolean, modifier: Modifier = Modifi
             size = Size(headR * 1.8f, h - bodyTop - 8f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(headR * 0.5f, headR * 0.5f)
         )
-
-        // 头
         drawCircle(color = GenXisBlue, radius = headR, center = Offset(cx, headCy))
         drawCircle(
             color = Color.White.copy(alpha = 0.25f),
             radius = headR, center = Offset(cx - headR * 0.18f, headCy - headR * 0.2f)
         )
-
-        // 眼睛(眨眼:周期内短暂闭合)
         val eyeOpen = if (blink > 0.92f) 0.15f else 1f
         val eyeY = headCy - headR * 0.05f
         val eyeOff = headR * 0.32f
@@ -114,8 +166,6 @@ private fun CanvasPlaceholderNpc(isTalking: Boolean, modifier: Modifier = Modifi
             topLeft = Offset(cx + eyeOff - eyeR, eyeY - eyeR * eyeOpen),
             size = Size(eyeR * 2f, eyeR * 2f * eyeOpen)
         )
-
-        // 嘴:talking 时张合,idle 时一条微笑线
         val mouthY = headCy + headR * 0.32f
         if (isTalking) {
             val open = (0.4f + 0.6f * (0.5f + 0.5f * sin(mouth * 2 * Math.PI.toFloat())))
