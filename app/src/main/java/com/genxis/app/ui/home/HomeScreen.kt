@@ -47,9 +47,13 @@ import com.genxis.app.ui.theme.GenXisText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(viewModel: AppViewModel) {
+fun HomeScreen(
+    viewModel: AppViewModel,
+    onOpenStarMap: () -> Unit,
+    onOpenAgents: () -> Unit,
+    onOpenJourney: () -> Unit
+) {
     val profile by viewModel.profile.collectAsState()
-    val context = LocalContext.current
     val tags = profile?.tags ?: emptyList()
     val greetingTag = tags.firstOrNull() ?: "创业者"
 
@@ -81,17 +85,11 @@ fun HomeScreen(viewModel: AppViewModel) {
 
             Text("接下来", style = MaterialTheme.typography.titleMedium, color = GenXisText)
             Spacer(Modifier.height(10.dp))
-            PlaceholderCard("创业星图", "探索外部资源与待办行动", "✦") {
-                Toast.makeText(context, "创业星图 · 敬请期待", Toast.LENGTH_SHORT).show()
-            }
+            PlaceholderCard("创业星图", "探索外部资源与待办行动", "✦", onClick = onOpenStarMap)
             Spacer(Modifier.height(10.dp))
-            PlaceholderCard("AI 创业搭子", "P9 / 阿强 / PMO 陪你推进", "🤖") {
-                Toast.makeText(context, "AI 搭子 · 敬请期待", Toast.LENGTH_SHORT).show()
-            }
+            PlaceholderCard("AI 创业搭子", "P9 / 阿强 / PMO 陪你推进", "🤖", onClick = onOpenAgents)
             Spacer(Modifier.height(10.dp))
-            PlaceholderCard("创业旅程", "任务进度与 Weekly Founder Progress", "✓") {
-                Toast.makeText(context, "创业旅程 · 敬请期待", Toast.LENGTH_SHORT).show()
-            }
+            PlaceholderCard("创业旅程", "任务进度与 Weekly Founder Progress", "✓", onClick = onOpenJourney)
         }
     }
 }
@@ -110,7 +108,7 @@ private fun HeroCard(tags: List<String>) {
     ) {
         Column {
             Text(
-                text = "你是 $tags".replace("[", "").replace("]", "").replace(",", "·"),
+                text = "你是 ${tags.joinToString(" · ")}",
                 color = Color.White,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
