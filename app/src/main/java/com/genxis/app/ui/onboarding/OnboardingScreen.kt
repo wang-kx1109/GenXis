@@ -1,6 +1,12 @@
 package com.genxis.app.ui.onboarding
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,15 +43,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.genxis.app.AppUiState
 import com.genxis.app.AppViewModel
@@ -62,16 +70,47 @@ import com.genxis.app.ui.theme.GenXisText
 
 private enum class TailSide { LEFT, RIGHT }
 
+/** 对话气泡形状:圆角矩形 + 一侧三角尾巴指向头像。 */
+private class BubbleShape(
+    private val tail: TailSide,
+    private val tailPad: Dp,
+    private val corner: Dp,
+    private val tailHalf: Dp
+) : Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width; val h = size.height
+        val c = with(density) { corner.toPx() }
+        val tp = with(density) { tailPad.toPx() }
+        val th = with(density) { tailHalf.toPx() }
+        val body = when (tail) {
+            TailSide.LEFT -> Rect(tp, 0f, w, h)
+            TailSide.RIGHT -> Rect(0f, 0f, w - tp, h)
+        }
+        val path = Path().apply {
+            addRoundRect(RoundRect(body, CornerRadius(c, c), CornerRadius(c, c), CornerRadius(c, c), CornerRadius(c, c)))
+            if (tail == TailSide.LEFT) {
+                moveTo(body.left, h / 2 - th)
+                lineTo(0f, h / 2)
+                lineTo(body.left, h / 2 + th)
+            } else {
+                moveTo(body.right, h / 2 - th)
+                lineTo(w, h / 2)
+                lineTo(body.right, h / 2 + th)
+            }
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
 @Composable
 fun OnboardingScreen(
     viewModel: AppViewModel,
     onDone: () -> Unit
 ) {
     val state by viewModel.ui.collectAsState()
-
     if (state.phase is OnbPhase.Done) {
-        onDone()
-        return
+        onDone(); return
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = GenXisBg) {
@@ -80,67 +119,65 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .imePadding()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             ProgressHeader(state)
+            Spacer(Modifier.height(10.dp))
 
-            Spacer(Modifier.height(14.dp))
-
-            // NPC 行:头像在左,气泡指向它
+            // NPC 行:头像左,气泡指向它
             Row(verticalAlignment = Alignment.Top) {
-                NpcCharacter(
-                    isTalking = state.talking,
-                    modifier = Modifier.size(120.dp)
-                )
-                Spacer(Modifier.size(8.dp))
-                ChatBubble(TailSide.LEFT, modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = currentNpcLine(state),
-                        color = GenXisText,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                NpcCharacter(isTalking = state.talking, modifier = Modifier.size(112.dp))
+                Spacer(Modifier.size(6.dp))
+                ChatBubble(
+                    tail = TailSide.LEFT,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    AnimatedContent(
+                        targetState = currentNpcLine(state),
+                        transitionSpec = { (fadeIn() + slideInVertically { it / 4 }) togetherWith (fadeOut() + slideOutVertically { -it / 8 }) },
+                        label = "npcLine"
+                    ) { line ->
+                        Text(line, color = GenXisText, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
 
             Spacer(Modifier.weight(1f))
 
-            // 用户行:气泡指向右下用户头像,气泡里是答案选项
+            // 用户行:气泡指向右下头像,气泡里是答案
             val showUserBubble = when (state.phase) {
                 is OnbPhase.Asking -> state.showOptions
                 is OnbPhase.Reply -> true
-                is OnbPhase.Intro -> true
+                OnbPhase.Intro -> true
                 else -> false
             }
             if (showUserBubble) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        ChatBubble(TailSide.RIGHT, modifier = Modifier.weight(1f)) {
-                            UserBubbleContent(
-                                state = state,
-                                onPick = { q, o -> viewModel.pickOption(q, o) },
-                                onStart = viewModel::startOnboarding,
-                                onSubmitCustom = { q, t -> viewModel.submitCustom(q, t) }
-                            )
-                        }
-                        Spacer(Modifier.size(8.dp))
-                        UserAvatar(modifier = Modifier.size(96.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    ChatBubble(
+                        tail = TailSide.RIGHT,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        UserBubbleContent(
+                            state = state,
+                            onPick = { q, o -> viewModel.pickOption(q, o) },
+                            onStart = viewModel::startOnboarding
+                        )
                     }
-
-                    // 自定义输入(只在 Asking 且允许自定义时)
-                    val q = state.current
-                    if (state.phase is OnbPhase.Asking && state.showOptions && q?.allowFreeText == true) {
-                        CustomInput(q) { viewModel.submitCustom(q, it) }
-                    }
+                    Spacer(Modifier.size(6.dp))
+                    UserAvatar(modifier = Modifier.size(84.dp))
                 }
             }
 
-            if (state.phase is OnbPhase.Saving) {
+            // 自定义输入
+            val q = state.current
+            if (state.phase is OnbPhase.Asking && state.showOptions && q?.allowFreeText == true) {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "正在生成你的创业者画像…",
-                    color = GenXisMuted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                CustomInput(q) { viewModel.submitCustom(q, it) }
+            }
+
+            if (state.phase is OnbPhase.Saving) {
+                Spacer(Modifier.height(6.dp))
+                Text("正在生成你的创业者画像…", color = GenXisMuted, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -148,18 +185,11 @@ fun OnboardingScreen(
 
 @Composable
 private fun ProgressHeader(state: AppUiState) {
-    Text(
-        text = progressLabel(state),
-        style = MaterialTheme.typography.labelLarge,
-        color = GenXisMuted
-    )
+    Text(progressLabel(state), style = MaterialTheme.typography.labelLarge, color = GenXisMuted)
     Spacer(Modifier.height(6.dp))
     LinearProgressIndicator(
         progress = { state.progress },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(8.dp)
-            .clip(RoundedCornerShape(999.dp)),
+        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(999.dp)),
         color = GenXisBlue,
         trackColor = GenXisBlue.copy(alpha = 0.14f)
     )
@@ -170,30 +200,24 @@ private fun ProgressHeader(state: AppUiState) {
 private fun UserBubbleContent(
     state: AppUiState,
     onPick: (OnbQuestion, OnbOption) -> Unit,
-    onStart: () -> Unit,
-    onSubmitCustom: (OnbQuestion, String) -> Unit
+    onStart: () -> Unit
 ) {
-    when (state.phase) {
-        OnbPhase.Intro -> {
-            Button(
+    AnimatedContent(
+        targetState = state.phase,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        label = "userBubble"
+    ) { phase ->
+        when (phase) {
+            OnbPhase.Intro -> Button(
                 onClick = onStart,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GenXisDeep)
             ) { Text("开始聊聊", fontWeight = FontWeight.Bold) }
-        }
-        is OnbPhase.Asking -> {
-            val q = state.current
-            if (q != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = q.prompt,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = GenXisMuted
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+            is OnbPhase.Asking -> {
+                val q = state.current
+                if (q != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(q.prompt, style = MaterialTheme.typography.labelLarge, color = GenXisMuted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         q.options.forEach { opt ->
                             OutlinedButton(
                                 onClick = { onPick(q, opt) },
@@ -207,24 +231,21 @@ private fun UserBubbleContent(
                     }
                 }
             }
-        }
-        is OnbPhase.Reply -> {
-            val qid = state.script.questions.getOrNull(state.phase.phaseAsIndex())?.id
-            val said = qid?.let { state.answers[it] }
-            Surface(
-                color = GenXisBlue.copy(alpha = 0.14f),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(
-                    text = said ?: "",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    color = GenXisDeep,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
+            is OnbPhase.Reply -> {
+                val qid = state.script.questions.getOrNull(phase.phaseAsIndex())?.id
+                val said = qid?.let { state.answers[it] }
+                Surface(color = GenXisBlue.copy(alpha = 0.14f), shape = RoundedCornerShape(14.dp)) {
+                    Text(
+                        text = said ?: "",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        color = GenXisDeep,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
+            else -> Unit
         }
-        else -> Unit
     }
 }
 
@@ -259,54 +280,23 @@ private fun ChatBubble(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val density = LocalDensity.current
-    val tailPad = with(density) { 16.dp.toPx() }
-    val tailHalf = with(density) { 10.dp.toPx() }
-    val corner = with(density) { 18.dp.toPx() }
-    val bodyColor = Color.White.copy(alpha = 0.92f)
-    val strokeColor = GenXisBlue.copy(alpha = 0.22f)
-
-    Box(modifier) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val body = when (tail) {
-                TailSide.LEFT -> Rect(tailPad, 0f, w, h)
-                TailSide.RIGHT -> Rect(0f, 0f, w - tailPad, h)
-            }
-            val path = Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        body,
-                        CornerRadius(corner, corner),
-                        CornerRadius(corner, corner),
-                        CornerRadius(corner, corner),
-                        CornerRadius(corner, corner)
-                    )
-                )
-                if (tail == TailSide.LEFT) {
-                    moveTo(body.left, h / 2 - tailHalf)
-                    lineTo(0f, h / 2)
-                    lineTo(body.left, h / 2 + tailHalf)
-                } else {
-                    moveTo(body.right, h / 2 - tailHalf)
-                    lineTo(w, h / 2)
-                    lineTo(body.right, h / 2 + tailHalf)
-                }
-                close()
-            }
-            drawPath(path, bodyColor)
-            drawPath(path, strokeColor, style = Stroke(width = with(density) { 1.dp.toPx() }))
-        }
-        val pad = when (tail) {
-            TailSide.LEFT -> PaddingValues(start = 26.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)
-            TailSide.RIGHT -> PaddingValues(end = 26.dp, start = 14.dp, top = 12.dp, bottom = 12.dp)
-        }
-        Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.CenterStart) { content() }
+    val shape = BubbleShape(tail, tailPad = 16.dp, corner = 18.dp, tailHalf = 10.dp)
+    val pad = when (tail) {
+        TailSide.LEFT -> PaddingValues(start = 22.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
+        TailSide.RIGHT -> PaddingValues(end = 22.dp, start = 12.dp, top = 10.dp, bottom = 10.dp)
+    }
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = Color.White.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, GenXisBlue.copy(alpha = 0.22f)),
+        shadowElevation = 6.dp
+    ) {
+        Box(Modifier.padding(pad).fillMaxWidth()) { content() }
     }
 }
 
-// helpers
+// reuse via import to avoid qualified call
 private fun OnbPhase.phaseAsIndex(): Int = when (this) {
     is OnbPhase.Asking -> index
     is OnbPhase.Reply -> index
